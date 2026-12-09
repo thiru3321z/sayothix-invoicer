@@ -707,6 +707,9 @@ const DEF={invoices:[],customers:[],quotations:[],history:[],settings:{
   ejsSvc:'',ejsTpl:'',ejsKey:''
 }};
 
+let _sb=null;
+const SB_URL_DEFAULT='https://pjubhqrnhatcbuqopbfv.supabase.co',SB_KEY_DEFAULT='sb_publishable_kDvsTVTlud0otfpl-cZjYg_SV5_sIaF';
+let _cloudReady=false;
 let D=JSON.parse(JSON.stringify(DEF));
 try{
   const r=localStorage.getItem('_say3');
@@ -727,12 +730,14 @@ try{ initSupabase(); } catch(e){ console.warn('Supabase init error:', e); }
   try{
     if(_sb){
       const ok=await loadFromCloud();
+      _cloudReady=true;
+      if(!ok&&((D.invoices||[]).length||(D.customers||[]).length))syncToCloud();
       if(ok){
         try{if(D.settings.ejsKey)emailjs.init(D.settings.ejsKey);}catch(e){}
         rIT();rCT();rQT();rSend();rSendQuot();rDash();rH();rSettings();upB();
       }
     }
-  } catch(e){ console.warn('Cloud load error:', e); }
+  } catch(e){ console.warn('Cloud load error:', e); _cloudReady=false; }
 })();
 
 // Supabase init handled above
@@ -746,10 +751,9 @@ function save(){
   try{localStorage.setItem('_say3_bak',JSON.stringify({data:D,at:new Date().toISOString()}));}catch(e){}
   syncToCloud();
 }
-let _sb=null;
-function initSupabase(){const u=D.settings.sbUrl||'',k=D.settings.sbKey||'';_sb=(u&&k)?supabase.createClient(u,k):null;}
+function initSupabase(){const u=D.settings.sbUrl||SB_URL_DEFAULT,k=D.settings.sbKey||SB_KEY_DEFAULT;_sb=(u&&k)?supabase.createClient(u,k):null;}
 async function syncToCloud(){
-  if(!_sb)return;
+  if(!_sb||!_cloudReady)return;
   try{await _sb.from('sayothix_data').upsert({id:'main',data:D,updated_at:new Date().toISOString()},{onConflict:'id'});}
   catch(e){console.warn('Sync error',e);}
 }

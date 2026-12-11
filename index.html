@@ -721,7 +721,7 @@ try{
   }
 }catch(e){}
 
-let eCust=null, pvId=null, iF='all';
+let eCust=null, pvId=null, iF='all', iM='all';
 // Init EmailJS once on load
 try{if(D.settings.ejsKey){emailjs.init(D.settings.ejsKey);}}catch(e){}
 // Init Supabase and load cloud data
@@ -906,10 +906,14 @@ function rIT(){
   const q=(document.getElementById('isrch')||{}).value||'';
   const fs=['all','draft','pending','overdue','paid'];
   const fl={all:'All',draft:'Draft',pending:'Pending',overdue:'Overdue',paid:'Paid'};
-  const fc={all:D.invoices.length};
-  fs.slice(1).forEach(f=>fc[f]=D.invoices.filter(i=>iSt(i)===f).length);
-  document.getElementById('ift').innerHTML=fs.map(f=>`<button class="ftab${iF===f?' active':''}" onclick="iF='${f}';rIT()">${fl[f]} <span style="opacity:.6">${fc[f]}</span></button>`).join('');
-  let invs=D.invoices.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const months=MO.filter(m=>D.invoices.some(i=>i.billingMonth===m));
+  if(iM!=='all'&&!months.includes(iM))iM='all';
+  const base=D.invoices.filter(i=>iM==='all'||i.billingMonth===iM);
+  const fc={all:base.length};
+  fs.slice(1).forEach(f=>fc[f]=base.filter(i=>iSt(i)===f).length);
+  document.getElementById('ift').innerHTML=fs.map(f=>`<button class="ftab${iF===f?' active':''}" onclick="iF='${f}';rIT()">${fl[f]} <span style="opacity:.6">${fc[f]}</span></button>`).join('')+`<select class="fi" style="width:auto;margin-left:auto;padding:6px 10px;font-size:12px" onchange="iM=this.value;rIT()"><option value="all"${iM==='all'?' selected':''}>All months</option>${months.map(m=>`<option value="${m}"${iM===m?' selected':''}>${m}</option>`).join('')}</select>`;
+  let invs=base.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   if(iF!=='all')invs=invs.filter(i=>iSt(i)===iF);
   if(q){const ql=q.toLowerCase();invs=invs.filter(i=>(i.number||'').toLowerCase().includes(ql)||(gC(i.cid).name||'').toLowerCase().includes(ql));}
   document.getElementById('it').innerHTML=bIR(invs);
